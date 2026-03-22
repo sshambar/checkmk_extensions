@@ -1,0 +1,19 @@
+title: Cyberpower PDU Device Sources
+agents: snmp
+catalog: hw/power/cps
+license: GPLv2
+distribution: check_mk
+description:
+ The service monitors device sources:
+
+ - "Source [A|B] selected, redundant and in-sync"
+
+ - "CRITICAL: redundancy lost, Source [A|B] selected"
+
+ - "WARNING: out of sync, Source [A|B] selected"
+
+item:
+ The index of the source, e.g. {"1"}
+
+discovery:
+ One service per source

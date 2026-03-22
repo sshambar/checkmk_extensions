@@ -1,0 +1,26 @@
+title: Cyberpower PDU Device Load Phases
+agents: snmp
+catalog: hw/power/cps
+license: GPLv2
+distribution: check_mk
+description:
+ The service monitors device load phases:
+
+ - "[amps]A, [power]W"
+
+ And additionally, if the phase is alarming (limits are configured on device):
+
+ - "CRITICAL: over-loaded (>[limit]A)"
+
+ - "WARNING: nearly over-loaded (>[limit]A)"
+
+ - "WARNING: under limit (<[limit]A)"
+
+ The service includes metrics for phase Power (watts) and Current (Amps)
+
+item:
+ The index of the phase, e.g. {"1"}, or if daisy-chained, the module
+ and index, e.g. {"2-3"}
+
+discovery:
+ One service per phase

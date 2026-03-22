@@ -1,0 +1,46 @@
+
+Notes for developing on kubernetes with pod named checkmk-0 in
+current namespace.
+
+in pod actions:
+  $ kc exec -it checkmk-0 -- /bin/bash
+  # su - cmk
+  $ cd local/lib/python3/cmk_addons/plugins/
+  $ mkdir -p cps_pdu/agent_based cps_pdu/graphing cps_pdu/checkman
+
+== cyberpower_pdu_status.py ==
+
+  lint:
+    $ pylint --py-version 3.6 cyberpower_pdu_status.py
+
+  install:
+    $ kc cp cyberpower_pdu_status.py checkmk-0:/omd/sites/cmk/local/lib/python3/cmk_addons/plugins/cps_pdu/agent_based
+
+  activate (in pod):
+    $ cmk -R
+    # if snmp tree changed:
+    $ omd restart
+
+  test (as cmk user):
+
+    DISCOVERY:
+    $ cmk -vI --detect-plugins cyberpower_pdu_devices,cyberpower_pdu_inputs,cyberpower_pdu_outlets,cyberpower_pdu_phases,cyberpower_pdu_sources <host>
+
+    SERVICE CHECK:
+    $ cmk -v --detect-plugins cyberpower_pdu_devices,cyberpower_pdu_inputs,cyberpower_pdu_outlets,cyberpower_pdu_phases,cyberpower_pdu_sources <host>
+
+== graphing_cyberpower_pdu.py ==
+
+  lint:
+    $ pylint --py-version 3.6 graphing_cyberpower_pdu.py
+
+  install:
+    $ kc cp graphing_cyberpower_pdu.py checkmk-0:/omd/sites/cmk/local/lib/python3/cmk_addons/plugins/cps_pdu/graphing
+
+  activate (in pod):
+    $ omd restart apache
+
+== checkman/{all} ==
+
+  install:
+    $ kc cp checkman checkmk-0:/omd/sites/cmk/local/lib/python3/cmk_addons/plugins/cps_pdu

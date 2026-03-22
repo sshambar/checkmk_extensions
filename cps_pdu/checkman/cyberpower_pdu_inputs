@@ -1,0 +1,27 @@
+title: Cyberpower PDU Device Source Inputs
+agents: snmp
+catalog: hw/power/cps
+license: GPLv2
+distribution: check_mk
+description:
+ The service monitors device inputs:
+
+ - "[volts]V, [freq]Hz"
+
+ And additionally, if the input has faulted (limits are configured on device):
+
+ - "WARNING: voltage above limit"
+
+ - "WARNING: voltage below limit"
+
+ - "WARNING: frequency above limit"
+
+ - "WARNING: frequency below limit"
+
+ The service includes metrics for input Voltage and Freqency (Hz)
+
+item:
+ The index of the source, suffixed with "-A" or "-B"
+
+discovery:
+ One service per input

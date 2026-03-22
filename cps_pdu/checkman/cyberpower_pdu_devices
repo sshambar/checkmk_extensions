@@ -1,0 +1,19 @@
+title: Cyberpower PDU Device Summary
+agents: snmp
+catalog: hw/power/cps
+license: GPLv2
+distribution: check_mk
+description:
+ The service displays the device summary:
+   "[name]; [model]: [serial#], fw: [firmware]"
+
+ If the device is accessed via an agent (eg RMCARD), additionally:
+   "; [agent]: [serial#], fw: [firmare]"
+
+ The service state is always OK
+
+item:
+ The index of the device, e.g. {"1"}
+
+discovery:
+ One service per device
