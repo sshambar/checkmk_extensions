@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 #
-# Copyright 2026 Scott Shambarger.  All rights reserved.
+# Copyright (C) Scott Shambarger
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
 """
@@ -11,7 +11,7 @@ from cmk.graphing.v1 import Title
 from cmk.graphing.v1.metrics import (Color, DecimalNotation, Metric, Sum,
                                      Unit, StrictPrecision, CriticalOf,
                                      WarningOf)
-from cmk.graphing.v1.perfometers import Closed, FocusRange, Open, Perfometer
+from cmk.graphing.v1.perfometers import (Closed, FocusRange, Open, Perfometer)
 from cmk.graphing.v1.graphs import Graph, MinimalRange
 
 metric_cyberpower_pdu_phase_power = Metric(
@@ -184,4 +184,65 @@ graph_cyberpower_pdu_input_frequency = Graph(
             color = Color.RED,
             summands = [ CriticalOf("cps_pdu_input_frequency") ]),
     ],
+)
+
+metric_cyberpower_pdu_environ_temp = Metric(
+    name = "cps_pdu_environ_temp",
+    title = Title("Temperature"),
+    unit = Unit(DecimalNotation("C")),
+    color = Color.GREEN,
+)
+
+graph_cyberpower_pdu_environ_temp = Graph(
+    name = "cps_pdu_environ_temp",
+    title = Title("Temperature"),
+    minimal_range = MinimalRange(WarningOf("cps_pdu_environ_temp"),
+                                 CriticalOf("cps_pdu_environ_temp")),
+    compound_lines = [
+        Sum(title = Title("Temperature"),
+            color = Color.GREEN,
+            summands = [ "cps_pdu_environ_temp" ]),
+    ],
+    simple_lines = [
+        Sum(title = Title("Min Temperature"),
+            color = Color.BLUE,
+            summands = [ WarningOf("cps_pdu_environ_temp") ]),
+        Sum(title = Title("Max Temperature"),
+            color = Color.RED,
+            summands = [ CriticalOf("cps_pdu_environ_temp") ]),
+    ],
+)
+
+metric_cyberpower_pdu_environ_humidity = Metric(
+    name = "cps_pdu_environ_humidity",
+    title = Title("Humidity"),
+    unit = Unit(DecimalNotation("% RH")),
+    color = Color.GREEN,
+)
+
+graph_cyberpower_pdu_environ_humidity = Graph(
+    name = "cps_pdu_environ_humidity",
+    title = Title("Humidity"),
+    minimal_range = MinimalRange(WarningOf("cps_pdu_environ_humidity"),
+                                 CriticalOf("cps_pdu_environ_humidity")),
+    compound_lines = [
+        Sum(title = Title("Humidity"),
+            color = Color.GREEN,
+            summands = [ "cps_pdu_environ_humidity" ]),
+    ],
+    simple_lines = [
+        Sum(title = Title("Min Humidity"),
+            color = Color.BLUE,
+            summands = [ WarningOf("cps_pdu_environ_humidity") ]),
+        Sum(title = Title("Max Humidity"),
+            color = Color.RED,
+            summands = [ CriticalOf("cps_pdu_environ_humidity") ]),
+    ],
+)
+
+perfometer_cyberpower_environ_temp = Perfometer(
+    name="cps_pdu_environ_temp",
+    focus_range = FocusRange(Open(WarningOf('cps_pdu_environ_temp')),
+                             Open(CriticalOf('cps_pdu_environ_temp'))),
+    segments = [ "cps_pdu_environ_temp" ],
 )

@@ -23,11 +23,11 @@ in pod actions:
 
   test (as cmk user):
 
-    DISCOVERY:
-    $ cmk -vI --detect-plugins cyberpower_pdu_devices,cyberpower_pdu_inputs,cyberpower_pdu_outlets,cyberpower_pdu_phases,cyberpower_pdu_sources <host>
+    DISCOVERY:  # add '--debug' for parse output, 2nd '-v' for snmp
+    $ cmk -vI --detect-plugins cyberpower_pdu_devices,cyberpower_pdu_inputs,cyberpower_pdu_outlets,cyberpower_pdu_phases,cyberpower_pdu_sources,cyberpower_environ <host>
 
     SERVICE CHECK:
-    $ cmk -v --detect-plugins cyberpower_pdu_devices,cyberpower_pdu_inputs,cyberpower_pdu_outlets,cyberpower_pdu_phases,cyberpower_pdu_sources <host>
+    $ cmk -v --detect-plugins cyberpower_pdu_devices,cyberpower_pdu_inputs,cyberpower_pdu_outlets,cyberpower_pdu_phases,cyberpower_pdu_sources,cyberpower_environ <host>
 
 == graphing_cyberpower_pdu.py ==
 

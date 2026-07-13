@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
+#
+# Copyright (C) Scott Shambarger
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
-# Copyright (C) 2026 Scott Shambarger
-#
-# cyberpower_pdu_status.py v0.9.0
+# cyberpower_pdu_status.py v0.9.6
 #
 """
   amps|volts|hz = float
@@ -12,7 +12,7 @@
   fault = None|"over"|"under"
   input = "A"|"B"|"none"
 
-  Parse functions generate the following object:
+  ATS/PDU parse functions generate the following object:
 
   'devices': { '<mod>':
     { 'name': str, 'model': str, 'serial': str, 'fw': str
@@ -30,6 +30,11 @@
   'inputs': { '<mod>-A' | '<mod>-B':
     { 'name': str, 'voltage': volts, 'voltageFault': fault,
       'freq': hz, 'freqFault': fault } }
+
+  Environ parse functions generate the following object:
+  'environs': { '0':
+    { 'name': location-or-name, 'temp': temp, 'hiTemp': temp, 'loTemp': temp,
+      'hum': percent, 'hiHum': percent, 'loHum': percent }
 """
 
 from collections.abc import Mapping, Sequence
@@ -39,8 +44,9 @@ from pprint import pprint
 from cmk.agent_based.v2 import (
     CheckPlugin,
     CheckResult,
-    startswith,
     DiscoveryResult,
+    equals,
+    matches,
     Metric,
     OIDCached,
     OIDEnd,
@@ -179,17 +185,31 @@ def map_fault(n: str) -> Union[str, None]:
     """ map fault state """
     return map_vals([ None, 'over', 'under' ], n)
 
-def check_fault(cs: CheckState, item: str, k: str):
+def check_fault(cs: CheckState, item: str, unit: str, k: str, nom: int, r: int):
     """ check fault """
     if not k:
         return
     try:
+        low = 'limit'
+        hi = 'limit'
+        if nom and r:
+            low = nom - r
+            hi = nom + r
         cs.check(State.WARN, {
-            'over': f"{item} above limit",
-            'under': f"{item} below limit",
+            'over': f"{item} above {hi}{unit}",
+            'under': f"{item} below {low}{unit}",
         }[k])
     except KeyError:
         cs.check(State.WARN, f"{item} fault {k}")
+
+
+def check_range(cs: CheckState, item: str, unit: str,
+                v: float, low: float, hi: float):
+    """ check range """
+    if v < low:
+        cs.check(State.WARN, f"{item} below {low}{unit}")
+    elif v > hi:
+        cs.check(State.WARN, f"{item} above {hi}{unit}")
 
 def _modfmt(m: str, n: str) -> str:
     if m != '1':
@@ -223,12 +243,12 @@ def parse_cyberpower_pdu(
     6 source-cfgs [ "<ePDU2SourceConfigEntry>.#", val ]... ]
     7 sources/inputs [ [ "<ePDU2SourceStatusEntry>.#", val ]... ]
     """
-    _debug("PDU found!")
 
     if not string_table[0]:
-        _debug("No devices found!")
-        _debug(string_table)
+        #_debug("No devices found!")
         return None
+    _debug("PDU found!")
+    #_debug(string_table)
     r = {}
 
     l = {}
@@ -342,7 +362,7 @@ def parse_cyberpower_pdu(
 snmp_section_cyberpower_pdu_status = SNMPSection(
     name = "cyberpower_pdu_status",
     parse_function = parse_cyberpower_pdu,
-    detect = startswith(".1.3.6.1.2.1.1.2.0", ".1.3.6.1.4.1.3808.1.1.6"),
+    detect = equals(".1.3.6.1.2.1.1.2.0", ".1.3.6.1.4.1.3808.1.1.6"),
     fetch = [
         # ePDU2IdentTable
         SNMPTree(base = ".1.3.6.1.4.1.3808.1.1.6.2.2", # devices
@@ -387,12 +407,12 @@ def parse_cyberpower_ats(
     5 phase-cfg [ [ "<atsLoadCfgPhaseEntries>.#", val ]... ]
     6 outlets [ #, name, state ]
     """
-    _debug("ATS found!")
 
     if not string_table[0]:
-        _debug("No devices found!")
-        _debug(string_table)
+        #_debug("No devices found!")
         return None
+    _debug("ATS found!")
+    #_debug(string_table)
     r = {}
 
     l = {}
@@ -490,7 +510,7 @@ snmp_section_cyberpower_ats_status = SNMPSection(
     name = "cyberpower_ats_status",
     parse_function = parse_cyberpower_ats,
     parsed_section_name = "cyberpower_pdu_status",
-    detect = startswith(".1.3.6.1.2.1.1.2.0", ".1.3.6.1.4.1.3808.1.1.5"),
+    detect = equals(".1.3.6.1.2.1.1.2.0", ".1.3.6.1.4.1.3808.1.1.5"),
     fetch = [
         # ats
         SNMPTree(base = ".1.3.6.1.4.1.3808.1.1.5", # device
@@ -515,6 +535,56 @@ snmp_section_cyberpower_ats_status = SNMPSection(
         # atsOutletStatusEntry
         SNMPTree(base = ".1.3.6.1.4.1.3808.1.1.5.6.3.1", # outlets
                  oids = [OIDEnd(), OIDCached("2"), "3"]), # name, state
+    ],
+)
+
+def parse_cyberpower_environ(
+        string_table: Sequence[StringTable]) -> Union[Section, None]:
+    """
+    0 environ [ name, location, tempC, hiC, lowC, humid%, hiH, lowH ]
+    """
+
+    if not string_table[0]:
+        #_debug("No environs found!")
+        return None
+    _debug("Environ found!")
+    #_debug(string_table)
+    r = {}
+
+    l = {}
+    r['environs'] = l
+    i = string_table[0][0] # environ (only 0)
+    if i[2] == '': # no environ available
+        return None
+    name=i[1]
+    if name == '': # fallback to name of location empty
+        name=i[0]
+    l['0'] = {
+        'name': name,
+        'temp': _int(i[2]) / 10,
+        'hiTemp': _int(i[3]),
+        'loTemp': _int(i[4]),
+        'hum': _int(i[5]),
+        'hiHum': _int(i[6]),
+        'loHum': _int(i[7]),
+    }
+
+    _debug("Environ parse result:")
+    _debug(r)
+    return r
+
+snmp_section_cyberpower_environ_status = SNMPSection(
+    name = "cyberpower_environ_status",
+    parse_function = parse_cyberpower_environ,
+    detect = matches(".1.3.6.1.4.1.3808.1.1.4.2.1.0", "[0-9]+"),
+    fetch = [
+        # environmentSensor
+        SNMPTree(base = ".1.3.6.1.4.1.3808.1.1.4", # environ
+                 oids = [OIDCached("1.1"), OIDCached("1.2"), # name, loc
+                         # C, hiC, lowC
+                         "2.6", OIDCached("2.7"), OIDCached("2.8"),
+                         # hum, hiHum, lowHum
+                         "3.1", OIDCached("3.2"), OIDCached("3.3")]),
     ],
 )
 
@@ -643,6 +713,7 @@ def check_cyberpower_pdu_inputs(item: str, section: Section) -> CheckResult:
         return
 
     v = 0
+    nfreq = None
     lim = item.split('-')[0]
     if lim:
         lim = get_section(section, 'sources', lim)
@@ -651,7 +722,6 @@ def check_cyberpower_pdu_inputs(item: str, section: Section) -> CheckResult:
     if v != 0:
         yield Metric(name = "cps_pdu_input_voltage", value = s['voltage'],
                      levels = (v - lim['vrange'], v + lim['vrange']))
-        nfreq = None
         if lim:
             nfreq = lim.get('nfreq')
         if nfreq:
@@ -663,8 +733,11 @@ def check_cyberpower_pdu_inputs(item: str, section: Section) -> CheckResult:
         yield Metric(name = "cps_pdu_input_frequency", value = s['freq'])
 
     cs = CheckState()
-    check_fault(cs, 'voltage', s['voltageFault'])
-    check_fault(cs, 'frequency', s['freqFault'])
+    if lim:
+        check_fault(cs, 'voltage', 'V', s['voltageFault'],
+                    v, lim.get('vrange'))
+        check_fault(cs, 'frequency', 'Hz', s['freqFault'],
+                    nfreq, lim.get('frange'))
     cs.append(f"{s['voltage']:.1f}V, {s['freq']:.1f}Hz")
     yield cs.result()
 
@@ -701,4 +774,37 @@ check_plugin_cyberpower_pdu_devices = CheckPlugin(
     service_name = "Device %s",
     discovery_function = discover_cyberpower_pdu_devices,
     check_function = check_cyberpower_pdu_devices,
+)
+
+def discover_cyberpower_environ(section: Section) -> DiscoveryResult:
+    """ yield environ services """
+    for i in section['environs'].keys():
+        yield Service(item=i)
+
+def check_cyberpower_environ(item: str, section: Section) -> CheckResult:
+    """ yield outlet results/metrics """
+    s = get_section(section, 'environs', item)
+    if not s:
+        return
+
+    cs = CheckState()
+    if not s.get('temp'): # in case it's removed
+        return
+
+    yield Metric(name = "cps_pdu_environ_temp", value = s['temp'],
+                 levels = (s['loTemp'], s['hiTemp']))
+    yield Metric(name = "cps_pdu_environ_humidity", value = s['hum'],
+                 levels = (s['loHum'], s['hiHum']))
+    check_range(cs, "Temp", "C", s['temp'], s['loTemp'], s['hiTemp'])
+    check_range(cs, "Humidity", "% RH", s['hum'], s['loHum'], s['hiHum'])
+
+    cs.append(f"{s['name']}: {s['temp']}C, {s['hum']}% RH")
+    yield cs.result()
+
+check_plugin_cyberpower_environ = CheckPlugin(
+    name = "cyberpower_environ",
+    sections = [ "cyberpower_environ_status" ],
+    service_name = "Environ %s",
+    discovery_function = discover_cyberpower_environ,
+    check_function = check_cyberpower_environ,
 )

@@ -10,13 +10,13 @@ description:
 
  And additionally, if the input has faulted (limits are configured on device):
 
- - "WARNING: voltage above limit"
+ - "WARNING: voltage above [limit]V"
 
- - "WARNING: voltage below limit"
+ - "WARNING: voltage below [limit]V"
 
- - "WARNING: frequency above limit"
+ - "WARNING: frequency above [limit]Hz"
 
- - "WARNING: frequency below limit"
+ - "WARNING: frequency below [limit]Hz"
 
  The service includes metrics for input Voltage and Freqency (Hz)
 

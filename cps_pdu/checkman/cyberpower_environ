@@ -1,0 +1,26 @@
+title: Cyberpower Environment Monitor
+agents: snmp
+catalog: hw/power/cps
+license: GPLv2
+distribution: check_mk
+description:
+ The service displays the device summary:
+   "[location or name]: [temperature]C, [humidity]% RH"
+
+ And additionally, if the monitor has faulted (limits are configured on device):
+
+ - "WARNING: temperature below [limit]C"
+
+ - "WARNING: temperature above [limit]C"
+
+ - "WARNING: humidity below [limit]% RH"
+
+ - "WARNING: humidity above [limit]% RH"
+
+ The service includes metrics for Temperature (C) and Humidity (% RH)
+
+item:
+ The index of the device, currently only {"0"}
+
+discovery:
+ One service per device
