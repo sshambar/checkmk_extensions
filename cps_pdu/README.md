@@ -4,7 +4,7 @@ A Checkmk 2.4 MKP plugin that monitors **CyberPower ATS/PDUs** via SNMP,
 specifically those models that present the sysObjectID OID starting
 with .1.3.6.1.4.1.3808.1.1.{5,6}.
 
-Tested against models: PDU44002, PDU44001, RMCARD205.
+Tested against models: PDU44002, PDU44001, RMCARD205, ENVIROSENSOR.
 Untested on non-ATS/metered models (best effort based on MIB, feedback
 warmly welcomed!)
 
@@ -36,6 +36,9 @@ infrequently (eg firmware) are cached (updated on periodic discovery checks)
   above "near-over" (WARN) or "over" (CRIT) thresholds.
   Creates one service per phase.  Create Metric on phase power (watts) and
   current (amps), and Perf-O-Meter for phase power.
+- Monitors **Environ** Temperature (C) and Humidity (% RH) (if present).
+  WARN fires if above/below device configured limits.  Create Metric
+  on temp (C) and humidity (%)
 
 ---
 
@@ -119,6 +122,8 @@ Add a rule, and set "Number of OIDs to request per bulk" to
   Current limits.
 - For Metered Outlet devices, navigate to **(ATS or PDU)/Manager/Outlet**,
   select an outlet and click "Next".  Change **Outlet** Power thresholds.
+- For Environ devices, navigate to **Envir/Configuration**,
+  Change **Temperature** and **Humidity** thresholds.
 
 ---
 
